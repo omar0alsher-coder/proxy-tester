@@ -2,11 +2,22 @@
   "name": "proxy-tester",
   "version": "1.0.0",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": "20" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "20"
+  },
   "dependencies": {
-    "axios": "^1.7.7", "cors": "^2.8.5", "express": "^4.21.1",
-    "https-proxy-agent": "^7.0.5", "node-cron": "^3.0.3",
-    "socks-proxy-agent": "^8.0.4", "web-push": "^3.6.7"
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "axios": "^1.7.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "https-proxy-agent": "^7.0.5",
+    "node-cron": "^3.0.3",
+    "socks-proxy-agent": "^8.0.4",
+    "web-push": "^3.6.7"
   }
 }
