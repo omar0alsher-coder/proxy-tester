@@ -16,53 +16,38 @@ let checking = false;
 let lastCycle = null;
 let totalFetched = 0;
 
-// قائمة ضخمة من مصادر البروكسيات العالمية والمحلية (مئات الآلاف من البروكسيات)
+// مصادر محددة لضمان الجودة والسرعة
 const SOURCES = [
-  // مصادر ضخمة وعالمية
   { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt", protocol: "http" },
   { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt", protocol: "socks4" },
   { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt", protocol: "socks5" },
   { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt", protocol: "socks5" },
   { url: "https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/scraped_proxies/http.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/scraped_proxies/socks4.txt", protocol: "socks4" },
-  { url: "https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/scraped_proxies/socks5.txt", protocol: "socks5" },
-  { url: "https://raw.githubusercontent.com/theriturajps/proxy-list/main/proxies.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/officialputuid/KangProxy/main/xResults/Proxies.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/socks4.txt", protocol: "socks4" },
-  { url: "https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/socks5.txt", protocol: "socks5" },
-  { url: "https://raw.githubusercontent.com/stormsia/proxy-list/main/http.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/stormsia/proxy-list/main/socks5.txt", protocol: "socks5" },
-  { url: "https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt", protocol: "http" },
-  
-  // مصادر متخصصة في مصر والدول العربية
-  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/eg/data.txt", protocol: "http" }, // مصر
-  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/sa/data.txt", protocol: "http" }, // السعودية
-  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/ae/data.txt", protocol: "http" }, // الإمارات
-  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/ma/data.txt", protocol: "http" }, // المغرب
-  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/dz/data.txt", protocol: "http" }, // الجزائر
-  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/tn/data.txt", protocol: "http" }, // تونس
-  
-  // المزيد من المصادر المتجددة
-  { url: "https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/socks5.txt", protocol: "socks5" },
-  { url: "https://raw.githubusercontent.com/UmairMughal901/proxy-list/main/proxies.txt", protocol: "http" }
+  { url: "https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/scraped_proxies/http.txt", protocol: "http" }
 ];
+
+// دالة لتوليد علم الدولة من كود الدولة
+function getFlagEmoji(countryCode) {
+  if (!countryCode || countryCode === 'UN') return '🌐';
+  const codePoints = countryCode.toUpperCase().split('').map(char => 127397 + char.charCodeAt());
+  return String.fromCodePoint(...codePoints);
+}
 
 async function fetchProxies() {
   const set = new Set();
+  // بنجيب عينة من كل مصدر عشان منغرقش السيرفر
   for (const src of SOURCES) {
     try {
-      const { data } = await axios.get(src.url, { timeout: 20000 });
-      for (const raw of String(data).split("\n")) {
-        const line = raw.trim();
+      const { data } = await axios.get(src.url, { timeout: 15000 });
+      const lines = String(data).split("\n");
+      // نأخد أول 2000 سطر من كل مصدر كحد أقصى للسرعة
+      for (let i = 0; i < Math.min(lines.length, 2000); i++) {
+        const line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         let entry = line.includes("://") ? line : src.protocol + "://" + line;
         set.add(entry);
       }
-    } catch (e) { console.log("⚠️ فشل جلب: " + src.url); }
+    } catch (e) {}
   }
   return Array.from(set);
 }
@@ -71,37 +56,41 @@ function makeAgent(proxyUrl) {
   return proxyUrl.startsWith("socks") ? new SocksProxyAgent(proxyUrl) : new HttpsProxyAgent(proxyUrl);
 }
 
-async function testProxy(proxyUrl, targetUrl = "https://httpbin.org/ip") {
+async function testProxy(proxyUrl, targetUrl = "http://www.google.com/generate_204") {
   try {
     const agent = makeAgent(proxyUrl);
     const start = Date.now();
+    // استخدام جوجل عشان أسرع في الرد من httpbin
     const r = await axios.get(targetUrl, { 
       httpsAgent: agent, httpAgent: agent, proxy: false, 
-      timeout: 8000, validateStatus: () => true 
+      timeout: 5000, validateStatus: () => true 
     });
     return (r.status >= 200 && r.status < 400) ? { working: true, latency: Date.now() - start } : { working: false };
   } catch { return { working: false }; }
 }
 
-async function getCountry(ip) {
+async function getCountryInfo(ip) {
   try {
-    const r = await axios.get("http://ip-api.com/json/" + ip + "?fields=country,countryCode", { timeout: 5000 });
-    return { country: r.data.country || "Unknown", countryCode: r.data.countryCode || "UN" };
-  } catch { return { country: "Unknown", countryCode: "UN" }; }
+    // lang=ar عشان يجيب اسم الدولة بالعربي
+    const r = await axios.get("http://ip-api.com/json/" + ip + "?fields=country,countryCode&lang=ar", { timeout: 3000 });
+    const code = r.data.countryCode || "UN";
+    return { 
+      country: r.data.country || "غير معروف", 
+      countryCode: code,
+      flag: getFlagEmoji(code)
+    };
+  } catch { return { country: "غير معروف", countryCode: "UN", flag: "🌐" }; }
 }
 
 async function runCycle() {
   if (checking) return;
   checking = true;
-  console.log("🔄 بدء دورة الفحص الشاملة...");
+  console.log("🔄 بدء دورة الفحص...");
   
   const list = await fetchProxies();
   totalFetched = list.length;
-  console.log("📦 تم جلب " + totalFetched + " بروكسي من جميع المصادر العالمية.");
   
-  const BATCH = 100; // فحص 100 بروكسي في نفس الوقت لتسريع العملية
-  let added = 0;
-
+  const BATCH = 50; 
   for (let i = 0; i < list.length; i += BATCH) {
     const batch = list.slice(i, i + BATCH);
     const results = await Promise.all(batch.map(async url => ({ url, ...(await testProxy(url)) })));
@@ -114,17 +103,17 @@ async function runCycle() {
       const exists = workingProxies.find(w => w.ip === ip && w.port === parseInt(port));
       
       if (!exists) {
-        const geo = await getCountry(ip);
+        const geo = await getCountryInfo(ip);
         workingProxies.push({ 
           protocol, ip, port: parseInt(port), 
           latency: r.latency, lastChecked: Date.now(), 
           ...geo 
         });
-        added++;
       }
     }
-    if ((i + BATCH) % 1000 === 0) {
-      console.log(`⏳ تم فحص ${Math.min(i + BATCH, list.length)} من أصل ${list.length}... الشغال حتى الآن: ${workingProxies.length}`);
+    // بنحدث كل 500 بروكسي عشان نوفر موارد السيرفر
+    if ((i + BATCH) % 500 === 0) {
+      console.log(`⏳ تم فحص ${Math.min(i + BATCH, list.length)}... الشغال: ${workingProxies.length}`);
     }
   }
   
@@ -142,7 +131,7 @@ app.get("/api/proxies/arab", (req, res) => {
 app.post("/api/check", async (req, res) => {
   const { proxy, url } = req.body;
   if (!proxy) return res.status(400).json({ error: "أدخل بروكسي" });
-  res.json(await testProxy(proxy.includes("://") ? proxy : "http://" + proxy, url || "https://httpbin.org/ip"));
+  res.json(await testProxy(proxy.includes("://") ? proxy : "http://" + proxy, url || "http://www.google.com/generate_204"));
 });
 app.post("/api/check-all", (req, res) => { runCycle().catch(()=>{}); res.json({ ok: true }); });
 app.get("/api/status", (req, res) => res.json({ checking, lastCycle, total: workingProxies.length, fetched: totalFetched }));
@@ -150,7 +139,7 @@ app.get("*", (req, res) => res.sendFile(path.join(__dirname, "public", "index.ht
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log("🚀 السيرفر يعمل على المنفذ " + PORT);
-  setTimeout(runCycle, 3000);
-  cron.schedule("0 */4 * * *", runCycle); // يفحص كل 4 ساعات تلقائياً
+  console.log("🚀 السيرفر يعمل على " + PORT);
+  setTimeout(runCycle, 2000);
+  cron.schedule("0 * * * *", runCycle); // فحص كل ساعة
 });

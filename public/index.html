@@ -1,64 +1,256 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>فاحص البروكسي الشامل</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Proxy Master | فاحص البروكسي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-* { box-sizing: border-box; font-family: sans-serif; } body { margin: 0; background: #0f172a; color: #e2e8f0; }
-header { background: #1e293b; padding: 1rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.5); }
-.menu-btn { font-size: 1.5rem; background: none; border: none; color: #fff; cursor: pointer; }
-.drawer { position: fixed; top: 0; right: -300px; width: 280px; height: 100%; background: #1e293b; transition: right .25s; padding: 1rem; z-index: 1000; box-shadow: -2px 0 12px #000; }
-.drawer.open { right: 0; } .drawer button { display: block; width: 100%; margin: .5rem 0; padding: .8rem; background: #334155; border: none; border-radius: 8px; color: #fff; text-align: right; cursor: pointer; font-weight: bold; }
-.container { padding: 1rem; max-width: 800px; margin: auto; }
-.card { background: #1e293b; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
-input, button.primary { width: 100%; padding: .8rem; margin: .3rem 0; border-radius: 8px; border: none; background: #0f172a; color: #fff; border: 1px solid #334155; }
-button.primary { background: #3b82f6; cursor: pointer; font-weight: bold; border: none; }
-.result { margin-top: .5rem; padding: .8rem; border-radius: 8px; display: none; } .ok { background: #166534; display: block; } .fail { background: #7f1d1d; display: block; }
-.proxy-item { display: flex; justify-content: space-between; align-items: center; padding: .8rem 0; border-bottom: 1px solid #334155; }
-.copy-btn { background: #3b82f6; border: none; color: #fff; border-radius: 5px; padding: .4rem .8rem; cursor: pointer; font-weight: bold; }
-.status-bar { background: #1e293b; padding: .5rem 1rem; font-size: .85rem; color: #94a3b8; display: flex; justify-content: space-between; }
+  :root {
+    --bg: #0b1120;
+    --card-bg: rgba(30, 41, 59, 0.7);
+    --primary: #3b82f6;
+    --primary-glow: rgba(59, 130, 246, 0.5);
+    --success: #10b981;
+    --danger: #ef4444;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --border: rgba(255, 255, 255, 0.1);
+  }
+  * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background-color: var(--bg); color: var(--text); min-height: 100vh;
+    background-image: radial-gradient(circle at top right, rgba(59, 130, 246, 0.15), transparent 40%),
+                      radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.1), transparent 40%);
+  }
+  
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(11, 17, 32, 0.8); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
+  }
+  header h1 { margin: 0; font-size: 1.3rem; font-weight: 800; display: flex; align-items: center; gap: 8px;}
+  header h1 span { color: var(--primary); text-shadow: 0 0 10px var(--primary-glow); }
+  .menu-btn { background: none; border: none; color: var(--text); font-size: 1.8rem; cursor: pointer; transition: 0.3s; }
+  .menu-btn:active { transform: scale(0.9); }
+  
+  /* Drawer */
+  .drawer {
+    position: fixed; top: 0; right: -100%; width: 280px; height: 100vh;
+    background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px);
+    border-left: 1px solid var(--border); z-index: 1000; padding: 1.5rem;
+    transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+  .drawer.open { right: 0; box-shadow: -10px 0 30px rgba(0,0,0,0.5); }
+  .drawer-btn {
+    padding: 1rem; background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 1rem; font-weight: 600;
+    text-align: right; cursor: pointer; display: flex; align-items: center; gap: 10px;
+    transition: 0.2s;
+  }
+  .drawer-btn:active { background: var(--primary); border-color: var(--primary); }
+  
+  /* Main Container */
+  .container { padding: 1.5rem; max-width: 800px; margin: auto; }
+  
+  /* Status Bar */
+  .status-bar {
+    background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border);
+    padding: 0.8rem 1rem; border-radius: 12px; font-size: 0.85rem;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;
+  }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 5px; }
+  .status-dot.active { background: var(--success); box-shadow: 0 0 8px var(--success); animation: pulse 1.5s infinite; }
+  .status-dot.idle { background: var(--text-muted); }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+  /* Search Box */
+  .search-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    padding: 1.2rem; border-radius: 16px; margin-bottom: 1.5rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .input-group { display: flex; flex-direction: column; gap: 0.8rem; }
+  input {
+    width: 100%; padding: 1rem; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(11, 17, 32, 0.6); color: var(--text); font-size: 0.95rem;
+    font-family: monospace; outline: none; transition: 0.3s;
+  }
+  input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+  .btn-primary {
+    background: var(--primary); color: #fff; border: none; padding: 1rem;
+    border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer;
+    box-shadow: 0 4px 15px var(--primary-glow); transition: 0.2s;
+  }
+  .btn-primary:active { transform: scale(0.98); box-shadow: 0 2px 5px var(--primary-glow); }
+
+  /* Result Alert */
+  .result { margin-top: 1rem; padding: 1rem; border-radius: 12px; display: none; font-weight: 600; text-align: center;}
+  .result.ok { background: rgba(16, 185, 129, 0.2); border: 1px solid var(--success); color: var(--success); display: block; }
+  .result.fail { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger); color: var(--danger); display: block; }
+
+  /* Proxy List */
+  .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .list-header h3 { margin: 0; font-size: 1.1rem; }
+  .badge { background: var(--primary); color: #fff; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.8rem; }
+  
+  .proxy-grid { display: flex; flex-direction: column; gap: 0.8rem; }
+  .proxy-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 1rem; display: flex; justify-content: space-between; align-items: center;
+    transition: 0.3s; position: relative; overflow: hidden;
+  }
+  .proxy-card:hover { border-color: rgba(255,255,255,0.2); background: rgba(30, 41, 59, 0.9); }
+  
+  .proxy-info { display: flex; flex-direction: column; gap: 0.4rem; }
+  .proxy-ip { font-family: monospace; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.5px; direction: ltr; text-align: right; }
+  .proxy-meta { display: flex; align-items: center; gap: 0.8rem; font-size: 0.8rem; color: var(--text-muted); }
+  
+  .flag { font-size: 1.2rem; margin-left: 5px; }
+  .status-badge { display: flex; align-items: center; gap: 5px; color: var(--success); font-weight: 600; }
+  .ping { padding: 0.2rem 0.5rem; border-radius: 6px; font-weight: 600; font-family: monospace; }
+  .ping.fast { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+  .ping.medium { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  .ping.slow { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+  
+  .copy-btn {
+    background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3);
+    color: var(--primary); width: 40px; height: 40px; border-radius: 10px;
+    display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.2s;
+  }
+  .copy-btn:active { background: var(--primary); color: #fff; transform: scale(0.9); }
+
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-muted); }
+  .spinner { width: 30px; height: 30px; border: 3px solid rgba(255,255,255,0.1); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
-<header><h1>🌐 الفاحص الشامل</h1><button class="menu-btn" onclick="document.getElementById('drawer').classList.toggle('open')">☰</button></header>
+
+<header>
+  <h1>🌐 Proxy <span>Master</span></h1>
+  <button class="menu-btn" onclick="document.getElementById('drawer').classList.toggle('open')">☰</button>
+</header>
+
 <div id="drawer" class="drawer">
-  <h3>القوائم</h3>
-  <button onclick="loadProxies();document.getElementById('drawer').classList.remove('open')">📋 كل الشغال</button>
-  <button onclick="loadEgypt();document.getElementById('drawer').classList.remove('open')">🇪🇬 بروكسيات مصر</button>
-  <button onclick="loadArab();document.getElementById('drawer').classList.remove('open')">🌍 بروكسيات عربية</button>
-  <hr style="border-color:#334155; margin: 1rem 0;">
-  <button onclick="checkAll();document.getElementById('drawer').classList.remove('open')">🔍 بدء الفحص الشامل</button>
+  <h3 style="margin-top:0;">القوائم</h3>
+  <button class="drawer-btn" onclick="loadProxies();toggleDrawer()">📋 كل البروكسيات</button>
+  <button class="drawer-btn" onclick="loadEgypt();toggleDrawer()">🇪🇬 مصر فقط</button>
+  <button class="drawer-btn" onclick="loadArab();toggleDrawer()">🌍 الدول العربية</button>
+  <hr style="border-color:var(--border); width:100%; margin: 0.5rem 0;">
+  <button class="drawer-btn" style="border-color: var(--primary); color: var(--primary);" onclick="checkAll();toggleDrawer()">🔍 بدء الفحص الشامل</button>
 </div>
-<div class="status-bar">
-  <span id="statusText">جاهز</span>
-  <span id="fetchedText">0 مصدر</span>
-</div>
+
 <div class="container">
-  <div class="card">
-    <h3>اختبار بروكسي مخصص</h3>
-    <input id="proxyInput" placeholder="http://1.2.3.4:8080"><input id="urlInput" placeholder="الموقع (اختياري)">
-    <button class="primary" onclick="testProxy()">🚀 اختبار</button><div id="result" class="result"></div>
+  <div class="status-bar">
+    <div><span id="statusDot" class="status-dot idle"></span> <span id="statusText">جاهز</span></div>
+    <div style="font-family: monospace; direction: ltr;">Total: <span id="fetchedText" style="color:#fff; font-weight:bold;">0</span></div>
   </div>
-  <div class="card"><h3>البروكسيات الشغالة (<span id="count">0</span>)</h3><div id="proxyList">جاري التحميل...</div></div>
+
+  <div class="search-card">
+    <div class="input-group">
+      <input id="proxyInput" placeholder="http://1.2.3.4:8080" dir="ltr" style="text-align:left;">
+      <input id="urlInput" placeholder="الرابط المستهدف (افتراضي: Google)" dir="rtl">
+      <button class="btn-primary" onclick="testProxy()">🚀 اختبار البروكسي</button>
+    </div>
+    <div id="result" class="result"></div>
+  </div>
+
+  <div class="list-header">
+    <h3>البروكسيات الشغالة</h3>
+    <span class="badge" id="count">0</span>
+  </div>
+  
+  <div id="proxyList" class="proxy-grid">
+    <div class="empty-state">
+      <div class="spinner"></div>
+      جاري جلب وفحص البروكسيات...
+    </div>
+  </div>
 </div>
+
 <script>
 const API_BASE = window.location.origin.includes("localhost") ? "http://localhost:3000" : ""; 
-async function api(p, o) { return (await fetch(API_BASE + p, Object.assign({ headers: { "Content-Type": "application/json" } }, o || {}))).json(); }
+
+async function api(p, o) { 
+  return (await fetch(API_BASE + p, Object.assign({ headers: { "Content-Type": "application/json" } }, o || {}))).json(); 
+}
+
+function toggleDrawer() { document.getElementById('drawer').classList.toggle('open'); }
 
 async function testProxy() {
-  const btn = document.getElementById("result"); btn.className = "result"; btn.style.display = "block"; btn.textContent = "⏳ جاري...";
-  const r = await api("/api/check", { method: "POST", body: JSON.stringify({ proxy: document.getElementById("proxyInput").value, url: document.getElementById("urlInput").value }) });
-  btn.className = r.working ? "result ok" : "result fail"; btn.textContent = r.working ? `✅ شغال (${r.latency}ms)` : "❌ فشل";
+  const btn = document.getElementById("result"); 
+  const pInput = document.getElementById("proxyInput").value;
+  if(!pInput) return alert("أدخل بروكسي أولاً");
+  
+  btn.className = "result"; btn.style.display = "block"; btn.textContent = "⏳ جاري الاختبار...";
+  btn.style.background = "rgba(255,255,255,0.1)"; btn.style.border="none"; btn.style.color="#fff";
+  
+  const r = await api("/api/check", { method: "POST", body: JSON.stringify({ proxy: pInput, url: document.getElementById("urlInput").value }) });
+  
+  if(r.working) {
+    btn.className = "result ok"; 
+    btn.innerHTML = `✅ البروكسي شغال! <br> <span style="font-family:monospace; font-size:1.1rem">${r.latency}ms</span>`;
+  } else {
+    btn.className = "result fail"; 
+    btn.textContent = "❌ البروكسي فاشل أو ميت";
+  }
 }
 
 async function checkAll() { 
   await api("/api/check-all", { method: "POST" }); 
-  alert("بدأ الفحص الشامل في الخلفية! سيستغرق بعض الوقت."); 
   refreshStatus();
+  alert("بدأ الفحص في الخلفية. سيتم تحديث القائمة تلقائياً.");
+}
+
+function getPingClass(ping) {
+  if(ping < 500) return 'fast';
+  if(ping < 1000) return 'medium';
+  return 'slow';
 }
 
 function render(list) {
   document.getElementById("count").textContent = list.length;
-  document.getElementById("proxyList").innerHTML = list.length ? list.map(p => `<div class="proxy-item"><div><b>${p.protocol}://${p.ip}:${p.port}</b><br><small style="color:#94a3b8">${p.country} | ${p.latency}ms</small></div><button class="copy-btn" onclick="navigator.clipboard.writeText('${p.protocol}://${p.ip}:${p.port}'); alert('تم النسخ!')">📋</button></div>`).join("") : "لا يوجد بروكسيات في هذه القائمة بعد.";
+  const box = document.getElementById("proxyList");
+  
+  if (!list.length) {
+    box.innerHTML = `<div class="empty-state">لا توجد بروكسيات في هذه القائمة حتى الآن.</div>`;
+    return;
+  }
+  
+  box.innerHTML = list.map(p => {
+    const url = `${p.protocol}://${p.ip}:${p.port}`;
+    const pingClass = getPingClass(p.latency);
+    return `
+      <div class="proxy-card">
+        <div class="proxy-info">
+          <div class="proxy-ip">${p.ip}:${p.port}</div>
+          <div class="proxy-meta">
+            <span><span class="flag">${p.flag}</span> ${p.country}</span>
+            <span class="status-badge"><span class="status-dot active" style="width:8px;height:8px;margin:0"></span> شغال</span>
+            <span class="ping ${pingClass}">${p.latency}ms</span>
+          </div>
+        </div>
+        <button class="copy-btn" onclick="copyProxy('${url}')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+function copyProxy(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    // تأثير بصري بسيط عند النسخ
+    const toast = document.createElement('div');
+    toast.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10b981;color:#fff;padding:10px 20px;border-radius:20px;font-weight:bold;z-index:9999;box-shadow:0 4px 15px rgba(16,185,129,0.4);transition:0.3s;";
+    toast.textContent = "✅ تم النسخ بنجاح";
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; setTimeout(()=>toast.remove(), 300) }, 2000);
+  });
 }
 
 async function loadProxies() { render(await api("/api/proxies")); }
@@ -66,14 +258,29 @@ async function loadEgypt() { render(await api("/api/proxies/egypt")); }
 async function loadArab() { render(await api("/api/proxies/arab")); }
 
 async function refreshStatus() {
-  const s = await api("/api/status");
-  document.getElementById("statusText").textContent = s.checking ? "⏳ جاري الفحص الشامل..." : (s.lastCycle ? "آخر فحص: " + new Date(s.lastCycle).toLocaleTimeString("ar-EG") : "جاهز");
-  document.getElementById("fetchedText").textContent = `تم جلب ${s.fetched} بروكسي`;
-  if (s.checking) setTimeout(refreshStatus, 5000);
+  try {
+    const s = await api("/api/status");
+    const sText = document.getElementById("statusText");
+    const sDot = document.getElementById("statusDot");
+    
+    if (s.checking) {
+      sText.textContent = "جاري الفحص الشامل...";
+      sDot.className = "status-dot active";
+      setTimeout(refreshStatus, 3000); // تحديث مستمر لو لسه بيفحص
+      loadProxies(); // تحديث القائمة أثناء الفحص
+    } else {
+      sText.textContent = s.lastCycle ? "جاهز | آخر فحص: " + new Date(s.lastCycle).toLocaleTimeString("ar-EG") : "جاهز";
+      sDot.className = "status-dot idle";
+    }
+    document.getElementById("fetchedText").textContent = s.fetched || 0;
+  } catch(e) {}
 }
 
+// التحميل المبدئي
 loadProxies();
 refreshStatus();
-setInterval(loadProxies, 30000); // تحديث تلقائي للقائمة
+// تحديث دوري كل 10 ثواني
+setInterval(loadProxies, 10000);
 </script>
-</body></html>
+</body>
+</html>
