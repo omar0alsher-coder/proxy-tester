@@ -3,7 +3,6 @@ const cors = require("cors");
 const axios = require("axios");
 const { HttpsProxyAgent } = require("https-proxy-agent");
 const { SocksProxyAgent } = require("socks-proxy-agent");
-const cron = require("node-cron");
 const path = require("path");
 
 const app = express();
@@ -11,43 +10,48 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
+let allProxies = [];
 let workingProxies = [];
-let checking = false;
-let lastCycle = null;
-let totalFetched = 0;
+let testedProxies = new Set();
+let isRunning = false;
+let currentIndex = 0;
+let statusMsg = "جاهز للبدء";
 
-// مصادر محددة لضمان الجودة والسرعة
+// مصادر ضخمة
 const SOURCES = [
   { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt", protocol: "http" },
   { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt", protocol: "socks4" },
   { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt", protocol: "socks5" },
   { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt", protocol: "http" },
+  { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt", protocol: "socks5" },
   { url: "https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.txt", protocol: "http" },
-  { url: "https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/scraped_proxies/http.txt", protocol: "http" }
+  { url: "https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/scraped_proxies/http.txt", protocol: "http" },
+  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/eg/data.txt", protocol: "http" }, // مصر
+  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/sa/data.txt", protocol: "http" }, // السعودية
+  { url: "https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/countries/ae/data.txt", protocol: "http" }  // الإمارات
 ];
 
-// دالة لتوليد علم الدولة من كود الدولة
 function getFlagEmoji(countryCode) {
   if (!countryCode || countryCode === 'UN') return '🌐';
-  const codePoints = countryCode.toUpperCase().split('').map(char => 127397 + char.charCodeAt());
-  return String.fromCodePoint(...codePoints);
+  try {
+    const codePoints = countryCode.toUpperCase().split('').map(char => 127397 + char.charCodeAt());
+    return String.fromCodePoint(...codePoints);
+  } catch(e) { return '🌐'; }
 }
 
 async function fetchProxies() {
+  statusMsg = "جاري جلب البروكسيات من المصادر...";
   const set = new Set();
-  // بنجيب عينة من كل مصدر عشان منغرقش السيرفر
   for (const src of SOURCES) {
     try {
       const { data } = await axios.get(src.url, { timeout: 15000 });
       const lines = String(data).split("\n");
-      // نأخد أول 2000 سطر من كل مصدر كحد أقصى للسرعة
-      for (let i = 0; i < Math.min(lines.length, 2000); i++) {
-        const line = lines[i].trim();
-        if (!line || line.startsWith("#")) continue;
-        let entry = line.includes("://") ? line : src.protocol + "://" + line;
-        set.add(entry);
+      for (const line of lines) {
+        const l = line.trim();
+        if (!l || l.startsWith("#")) continue;
+        set.add(l.includes("://") ? l : src.protocol + "://" + l);
       }
-    } catch (e) {}
+    } catch (e) { console.log("فشل جلب: " + src.url); }
   }
   return Array.from(set);
 }
@@ -56,90 +60,113 @@ function makeAgent(proxyUrl) {
   return proxyUrl.startsWith("socks") ? new SocksProxyAgent(proxyUrl) : new HttpsProxyAgent(proxyUrl);
 }
 
-async function testProxy(proxyUrl, targetUrl = "http://www.google.com/generate_204") {
+// اختبار سريع باستخدام ipify
+async function testProxy(proxyUrl) {
   try {
     const agent = makeAgent(proxyUrl);
     const start = Date.now();
-    // استخدام جوجل عشان أسرع في الرد من httpbin
-    const r = await axios.get(targetUrl, { 
+    const r = await axios.get("http://api.ipify.org?format=json", { 
       httpsAgent: agent, httpAgent: agent, proxy: false, 
-      timeout: 5000, validateStatus: () => true 
+      timeout: 6000, validateStatus: () => true 
     });
-    return (r.status >= 200 && r.status < 400) ? { working: true, latency: Date.now() - start } : { working: false };
+    if (r.status === 200) return { working: true, latency: Date.now() - start };
+    return { working: false };
   } catch { return { working: false }; }
 }
 
+// جلب الدولة بالعربي (موقع مضمون بدون حظر)
 async function getCountryInfo(ip) {
   try {
-    // lang=ar عشان يجيب اسم الدولة بالعربي
-    const r = await axios.get("http://ip-api.com/json/" + ip + "?fields=country,countryCode&lang=ar", { timeout: 3000 });
-    const code = r.data.countryCode || "UN";
-    return { 
-      country: r.data.country || "غير معروف", 
-      countryCode: code,
-      flag: getFlagEmoji(code)
-    };
-  } catch { return { country: "غير معروف", countryCode: "UN", flag: "🌐" }; }
+    const r = await axios.get(`https://ipwho.is/${ip}?lang=ar`, { timeout: 5000 });
+    if (r.data && r.data.success) {
+      return { 
+        country: r.data.country || "غير معروف", 
+        countryCode: r.data.country_code || "UN",
+        flag: getFlagEmoji(r.data.country_code)
+      };
+    }
+  } catch (e) {}
+  return { country: "غير معروف", countryCode: "UN", flag: "🌐" };
 }
 
-async function runCycle() {
-  if (checking) return;
-  checking = true;
-  console.log("🔄 بدء دورة الفحص...");
+// محرك الفحص (1x1)
+async function startTestingLoop() {
+  if (isRunning) return;
+  isRunning = true;
+  statusMsg = "بدء دورة الفحص...";
   
-  const list = await fetchProxies();
-  totalFetched = list.length;
-  
-  const BATCH = 50; 
-  for (let i = 0; i < list.length; i += BATCH) {
-    const batch = list.slice(i, i + BATCH);
-    const results = await Promise.all(batch.map(async url => ({ url, ...(await testProxy(url)) })));
+  if (allProxies.length === 0) {
+    allProxies = await fetchProxies();
+    currentIndex = 0;
+  }
+
+  for (let i = currentIndex; i < allProxies.length; i++) {
+    if (!isRunning) break; // لو اتوقفنا
+    currentIndex = i;
+    const p = allProxies[i];
     
-    for (const r of results) {
-      if (!r.working) continue;
-      
-      const [protocol, ipPort] = r.url.split("://");
+    if (testedProxies.has(p)) continue;
+    
+    statusMsg = `جاري فحص: ${i + 1} من أصل ${allProxies.length}`;
+    
+    const res = await testProxy(p);
+    testedProxies.add(p);
+    
+    if (res.working) {
+      const [protocol, ipPort] = p.split("://");
       const [ip, port] = ipPort.split(":");
-      const exists = workingProxies.find(w => w.ip === ip && w.port === parseInt(port));
+      const geo = await getCountryInfo(ip);
       
+      // التأكد إنه مش متضاف قبل كده
+      const exists = workingProxies.find(w => w.ip === ip && w.port === parseInt(port));
       if (!exists) {
-        const geo = await getCountryInfo(ip);
         workingProxies.push({ 
           protocol, ip, port: parseInt(port), 
-          latency: r.latency, lastChecked: Date.now(), 
+          latency: res.latency, 
           ...geo 
         });
       }
     }
-    // بنحدث كل 500 بروكسي عشان نوفر موارد السيرفر
-    if ((i + BATCH) % 500 === 0) {
-      console.log(`⏳ تم فحص ${Math.min(i + BATCH, list.length)}... الشغال: ${workingProxies.length}`);
-    }
+    
+    // تأخير بسيط جداً عشان السيرفر ميهنجش
+    if (i % 5 === 0) await new Promise(r => setTimeout(r, 200));
   }
   
-  checking = false;
-  lastCycle = new Date().toISOString();
-  console.log(`🎉 انتهت الدورة. إجمالي الشغال: ${workingProxies.length}`);
+  isRunning = false;
+  statusMsg = "انتهى الفحص الشامل";
 }
 
+// API Routes
 app.get("/api/proxies", (req, res) => res.json(workingProxies));
 app.get("/api/proxies/egypt", (req, res) => res.json(workingProxies.filter(p => p.countryCode === "EG")));
 app.get("/api/proxies/arab", (req, res) => {
   const A = ["EG","SA","AE","KW","QA","BH","OM","JO","LB","IQ","SY","YE","PS","SD","LY","TN","DZ","MA","MR"];
   res.json(workingProxies.filter(p => A.includes(p.countryCode)));
 });
+
+app.get("/api/status", (req, res) => res.json({ 
+  isRunning, 
+  statusMsg, 
+  totalFetched: allProxies.length, 
+  currentIndex: currentIndex,
+  totalWorking: workingProxies.length
+}));
+
+app.post("/api/check-all", (req, res) => {
+  startTestingLoop().catch(console.error);
+  res.json({ ok: true });
+});
+
 app.post("/api/check", async (req, res) => {
   const { proxy, url } = req.body;
   if (!proxy) return res.status(400).json({ error: "أدخل بروكسي" });
-  res.json(await testProxy(proxy.includes("://") ? proxy : "http://" + proxy, url || "http://www.google.com/generate_204"));
+  res.json(await testProxy(proxy.includes("://") ? proxy : "http://" + proxy));
 });
-app.post("/api/check-all", (req, res) => { runCycle().catch(()=>{}); res.json({ ok: true }); });
-app.get("/api/status", (req, res) => res.json({ checking, lastCycle, total: workingProxies.length, fetched: totalFetched }));
+
 app.get("*", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log("🚀 السيرفر يعمل على " + PORT);
-  setTimeout(runCycle, 2000);
-  cron.schedule("0 * * * *", runCycle); // فحص كل ساعة
+  fetchProxies().then(p => { allProxies = p; console.log("تم جلب " + p.length + " بروكسي."); });
 });

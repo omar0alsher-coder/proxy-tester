@@ -7,108 +7,54 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0b1120;
-    --card-bg: rgba(30, 41, 59, 0.7);
-    --primary: #3b82f6;
-    --primary-glow: rgba(59, 130, 246, 0.5);
-    --success: #10b981;
-    --danger: #ef4444;
-    --text: #f8fafc;
-    --text-muted: #94a3b8;
-    --border: rgba(255, 255, 255, 0.1);
+    --bg: #0b1120; --card-bg: rgba(30, 41, 59, 0.7);
+    --primary: #3b82f6; --primary-glow: rgba(59, 130, 246, 0.5);
+    --success: #10b981; --danger: #ef4444; --text: #f8fafc; --text-muted: #94a3b8; --border: rgba(255, 255, 255, 0.1);
   }
   * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0; background-color: var(--bg); color: var(--text); min-height: 100vh;
-    background-image: radial-gradient(circle at top right, rgba(59, 130, 246, 0.15), transparent 40%),
-                      radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.1), transparent 40%);
-  }
+  body { margin: 0; background-color: var(--bg); color: var(--text); min-height: 100vh;
+    background-image: radial-gradient(circle at top right, rgba(59, 130, 246, 0.15), transparent 40%), radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.1), transparent 40%); }
   
-  /* Header */
-  header {
-    position: sticky; top: 0; z-index: 100;
-    background: rgba(11, 17, 32, 0.8); backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-    padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
-  }
+  header { position: sticky; top: 0; z-index: 100; background: rgba(11, 17, 32, 0.8); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
   header h1 { margin: 0; font-size: 1.3rem; font-weight: 800; display: flex; align-items: center; gap: 8px;}
   header h1 span { color: var(--primary); text-shadow: 0 0 10px var(--primary-glow); }
   .menu-btn { background: none; border: none; color: var(--text); font-size: 1.8rem; cursor: pointer; transition: 0.3s; }
-  .menu-btn:active { transform: scale(0.9); }
   
-  /* Drawer */
-  .drawer {
-    position: fixed; top: 0; right: -100%; width: 280px; height: 100vh;
-    background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px);
-    border-left: 1px solid var(--border); z-index: 1000; padding: 1.5rem;
-    transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex; flex-direction: column; gap: 1rem;
-  }
+  .drawer { position: fixed; top: 0; right: -100%; width: 280px; height: 100vh; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px); border-left: 1px solid var(--border); z-index: 1000; padding: 1.5rem; transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; gap: 1rem; }
   .drawer.open { right: 0; box-shadow: -10px 0 30px rgba(0,0,0,0.5); }
-  .drawer-btn {
-    padding: 1rem; background: var(--card-bg); border: 1px solid var(--border);
-    border-radius: 12px; color: var(--text); font-size: 1rem; font-weight: 600;
-    text-align: right; cursor: pointer; display: flex; align-items: center; gap: 10px;
-    transition: 0.2s;
-  }
+  .drawer-btn { padding: 1rem; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 1rem; font-weight: 600; text-align: right; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
   .drawer-btn:active { background: var(--primary); border-color: var(--primary); }
   
-  /* Main Container */
   .container { padding: 1.5rem; max-width: 800px; margin: auto; }
   
-  /* Status Bar */
-  .status-bar {
-    background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border);
-    padding: 0.8rem 1rem; border-radius: 12px; font-size: 0.85rem;
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;
-  }
+  .status-bar { background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border); padding: 0.8rem 1rem; border-radius: 12px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-direction: column; gap: 10px; }
+  .status-row { display: flex; justify-content: space-between; width: 100%; align-items: center; }
   .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 5px; }
   .status-dot.active { background: var(--success); box-shadow: 0 0 8px var(--success); animation: pulse 1.5s infinite; }
   .status-dot.idle { background: var(--text-muted); }
   @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
 
-  /* Search Box */
-  .search-card {
-    background: var(--card-bg); border: 1px solid var(--border);
-    padding: 1.2rem; border-radius: 16px; margin-bottom: 1.5rem;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-  }
+  .search-card { background: var(--card-bg); border: 1px solid var(--border); padding: 1.2rem; border-radius: 16px; margin-bottom: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
   .input-group { display: flex; flex-direction: column; gap: 0.8rem; }
-  input {
-    width: 100%; padding: 1rem; border-radius: 12px; border: 1px solid var(--border);
-    background: rgba(11, 17, 32, 0.6); color: var(--text); font-size: 0.95rem;
-    font-family: monospace; outline: none; transition: 0.3s;
-  }
+  input { width: 100%; padding: 1rem; border-radius: 12px; border: 1px solid var(--border); background: rgba(11, 17, 32, 0.6); color: var(--text); font-size: 0.95rem; font-family: monospace; outline: none; transition: 0.3s; }
   input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
-  .btn-primary {
-    background: var(--primary); color: #fff; border: none; padding: 1rem;
-    border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer;
-    box-shadow: 0 4px 15px var(--primary-glow); transition: 0.2s;
-  }
-  .btn-primary:active { transform: scale(0.98); box-shadow: 0 2px 5px var(--primary-glow); }
-
-  /* Result Alert */
+  .btn-primary { background: var(--primary); color: #fff; border: none; padding: 1rem; border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 15px var(--primary-glow); transition: 0.2s; }
+  
   .result { margin-top: 1rem; padding: 1rem; border-radius: 12px; display: none; font-weight: 600; text-align: center;}
   .result.ok { background: rgba(16, 185, 129, 0.2); border: 1px solid var(--success); color: var(--success); display: block; }
   .result.fail { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger); color: var(--danger); display: block; }
 
-  /* Proxy List */
   .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
   .list-header h3 { margin: 0; font-size: 1.1rem; }
   .badge { background: var(--primary); color: #fff; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.8rem; }
   
   .proxy-grid { display: flex; flex-direction: column; gap: 0.8rem; }
-  .proxy-card {
-    background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
-    padding: 1rem; display: flex; justify-content: space-between; align-items: center;
-    transition: 0.3s; position: relative; overflow: hidden;
-  }
+  .proxy-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; justify-content: space-between; align-items: center; transition: 0.3s; }
   .proxy-card:hover { border-color: rgba(255,255,255,0.2); background: rgba(30, 41, 59, 0.9); }
   
   .proxy-info { display: flex; flex-direction: column; gap: 0.4rem; }
   .proxy-ip { font-family: monospace; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.5px; direction: ltr; text-align: right; }
   .proxy-meta { display: flex; align-items: center; gap: 0.8rem; font-size: 0.8rem; color: var(--text-muted); }
-  
   .flag { font-size: 1.2rem; margin-left: 5px; }
   .status-badge { display: flex; align-items: center; gap: 5px; color: var(--success); font-weight: 600; }
   .ping { padding: 0.2rem 0.5rem; border-radius: 6px; font-weight: 600; font-family: monospace; }
@@ -116,13 +62,8 @@
   .ping.medium { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
   .ping.slow { background: rgba(239, 68, 68, 0.2); color: #f87171; }
   
-  .copy-btn {
-    background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3);
-    color: var(--primary); width: 40px; height: 40px; border-radius: 10px;
-    display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.2s;
-  }
+  .copy-btn { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); color: var(--primary); width: 40px; height: 40px; border-radius: 10px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
   .copy-btn:active { background: var(--primary); color: #fff; transform: scale(0.9); }
-
   .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-muted); }
   .spinner { width: 30px; height: 30px; border: 3px solid rgba(255,255,255,0.1); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -141,20 +82,25 @@
   <button class="drawer-btn" onclick="loadEgypt();toggleDrawer()">🇪🇬 مصر فقط</button>
   <button class="drawer-btn" onclick="loadArab();toggleDrawer()">🌍 الدول العربية</button>
   <hr style="border-color:var(--border); width:100%; margin: 0.5rem 0;">
-  <button class="drawer-btn" style="border-color: var(--primary); color: var(--primary);" onclick="checkAll();toggleDrawer()">🔍 بدء الفحص الشامل</button>
+  <button class="drawer-btn" style="border-color: var(--success); color: var(--success); background: rgba(16,185,129,0.1);" onclick="startCheck();toggleDrawer()">▶️ بدء الفحص الشامل</button>
 </div>
 
 <div class="container">
   <div class="status-bar">
-    <div><span id="statusDot" class="status-dot idle"></span> <span id="statusText">جاهز</span></div>
-    <div style="font-family: monospace; direction: ltr;">Total: <span id="fetchedText" style="color:#fff; font-weight:bold;">0</span></div>
+    <div class="status-row">
+      <div style="font-weight:bold;"><span id="statusDot" class="status-dot idle"></span> <span id="statusText">جاري التحضير...</span></div>
+      <div style="font-family: monospace; font-size: 1rem; color:var(--primary); font-weight:bold;" id="totalWorking">0 شغال</div>
+    </div>
+    <div class="status-row" style="font-size: 0.75rem; color: var(--text-muted);" id="progressDetails">
+      المصادر: 0 | تم فحص: 0
+    </div>
   </div>
 
   <div class="search-card">
     <div class="input-group">
       <input id="proxyInput" placeholder="http://1.2.3.4:8080" dir="ltr" style="text-align:left;">
-      <input id="urlInput" placeholder="الرابط المستهدف (افتراضي: Google)" dir="rtl">
-      <button class="btn-primary" onclick="testProxy()">🚀 اختبار البروكسي</button>
+      <input id="urlInput" placeholder="الرابط المستهدف (افتراضي: ipify)" dir="rtl">
+      <button class="btn-primary" onclick="testProxy()">🚀 اختبار بروكسي مخصص</button>
     </div>
     <div id="result" class="result"></div>
   </div>
@@ -165,65 +111,41 @@
   </div>
   
   <div id="proxyList" class="proxy-grid">
-    <div class="empty-state">
-      <div class="spinner"></div>
-      جاري جلب وفحص البروكسيات...
-    </div>
+    <div class="empty-state"><div class="spinner"></div>جاري التحميل...</div>
   </div>
 </div>
 
 <script>
 const API_BASE = window.location.origin.includes("localhost") ? "http://localhost:3000" : ""; 
 
-async function api(p, o) { 
-  return (await fetch(API_BASE + p, Object.assign({ headers: { "Content-Type": "application/json" } }, o || {}))).json(); 
-}
-
+async function api(p, o) { return (await fetch(API_BASE + p, Object.assign({ headers: { "Content-Type": "application/json" } }, o || {}))).json(); }
 function toggleDrawer() { document.getElementById('drawer').classList.toggle('open'); }
+
+async function startCheck() {
+  await api("/api/check-all", { method: "POST" });
+  alert("بدأ الفحص الشامل في الخلفية! يمكنك ترك الصفحة مفتوحة أو تحديثها.");
+  refreshStatus();
+}
 
 async function testProxy() {
   const btn = document.getElementById("result"); 
   const pInput = document.getElementById("proxyInput").value;
   if(!pInput) return alert("أدخل بروكسي أولاً");
-  
-  btn.className = "result"; btn.style.display = "block"; btn.textContent = "⏳ جاري الاختبار...";
-  btn.style.background = "rgba(255,255,255,0.1)"; btn.style.border="none"; btn.style.color="#fff";
-  
+  btn.className = "result"; btn.style.display = "block"; btn.textContent = "⏳ جاري الاختبار..."; btn.style.background = "rgba(255,255,255,0.1)";
   const r = await api("/api/check", { method: "POST", body: JSON.stringify({ proxy: pInput, url: document.getElementById("urlInput").value }) });
-  
-  if(r.working) {
-    btn.className = "result ok"; 
-    btn.innerHTML = `✅ البروكسي شغال! <br> <span style="font-family:monospace; font-size:1.1rem">${r.latency}ms</span>`;
-  } else {
-    btn.className = "result fail"; 
-    btn.textContent = "❌ البروكسي فاشل أو ميت";
-  }
+  if(r.working) { btn.className = "result ok"; btn.innerHTML = `✅ شغال! <span style="font-family:monospace">${r.latency}ms</span>`; }
+  else { btn.className = "result fail"; btn.textContent = "❌ فاشل أو ميت"; }
 }
 
-async function checkAll() { 
-  await api("/api/check-all", { method: "POST" }); 
-  refreshStatus();
-  alert("بدأ الفحص في الخلفية. سيتم تحديث القائمة تلقائياً.");
-}
-
-function getPingClass(ping) {
-  if(ping < 500) return 'fast';
-  if(ping < 1000) return 'medium';
-  return 'slow';
-}
+function getPingClass(ping) { if(ping < 500) return 'fast'; if(ping < 1000) return 'medium'; return 'slow'; }
 
 function render(list) {
   document.getElementById("count").textContent = list.length;
   const box = document.getElementById("proxyList");
-  
-  if (!list.length) {
-    box.innerHTML = `<div class="empty-state">لا توجد بروكسيات في هذه القائمة حتى الآن.</div>`;
-    return;
-  }
+  if (!list.length) { box.innerHTML = `<div class="empty-state">لا توجد بروكسيات في هذه القائمة حتى الآن.</div>`; return; }
   
   box.innerHTML = list.map(p => {
     const url = `${p.protocol}://${p.ip}:${p.port}`;
-    const pingClass = getPingClass(p.latency);
     return `
       <div class="proxy-card">
         <div class="proxy-info">
@@ -231,11 +153,11 @@ function render(list) {
           <div class="proxy-meta">
             <span><span class="flag">${p.flag}</span> ${p.country}</span>
             <span class="status-badge"><span class="status-dot active" style="width:8px;height:8px;margin:0"></span> شغال</span>
-            <span class="ping ${pingClass}">${p.latency}ms</span>
+            <span class="ping ${getPingClass(p.latency)}">${p.latency}ms</span>
           </div>
         </div>
         <button class="copy-btn" onclick="copyProxy('${url}')">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
         </button>
       </div>
     `;
@@ -244,11 +166,9 @@ function render(list) {
 
 function copyProxy(text) {
   navigator.clipboard.writeText(text).then(() => {
-    // تأثير بصري بسيط عند النسخ
     const toast = document.createElement('div');
     toast.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10b981;color:#fff;padding:10px 20px;border-radius:20px;font-weight:bold;z-index:9999;box-shadow:0 4px 15px rgba(16,185,129,0.4);transition:0.3s;";
-    toast.textContent = "✅ تم النسخ بنجاح";
-    document.body.appendChild(toast);
+    toast.textContent = "✅ تم النسخ بنجاح"; document.body.appendChild(toast);
     setTimeout(() => { toast.style.opacity = '0'; setTimeout(()=>toast.remove(), 300) }, 2000);
   });
 }
@@ -263,24 +183,18 @@ async function refreshStatus() {
     const sText = document.getElementById("statusText");
     const sDot = document.getElementById("statusDot");
     
-    if (s.checking) {
-      sText.textContent = "جاري الفحص الشامل...";
-      sDot.className = "status-dot active";
-      setTimeout(refreshStatus, 3000); // تحديث مستمر لو لسه بيفحص
-      loadProxies(); // تحديث القائمة أثناء الفحص
-    } else {
-      sText.textContent = s.lastCycle ? "جاهز | آخر فحص: " + new Date(s.lastCycle).toLocaleTimeString("ar-EG") : "جاهز";
-      sDot.className = "status-dot idle";
-    }
-    document.getElementById("fetchedText").textContent = s.fetched || 0;
-  } catch(e) {}
+    sText.textContent = s.statusMsg;
+    sDot.className = s.isRunning ? "status-dot active" : "status-dot idle";
+    document.getElementById("totalWorking").textContent = s.totalWorking + " شغال";
+    document.getElementById("progressDetails").textContent = `المصادر: ${s.totalFetched} | تم فحص: ${s.currentIndex}`;
+    
+    loadProxies(); // تحديث القائمة مع كل نبضة
+    setTimeout(refreshStatus, 2000); // تحديث كل ثانيتين
+  } catch(e) { setTimeout(refreshStatus, 5000); }
 }
 
-// التحميل المبدئي
 loadProxies();
 refreshStatus();
-// تحديث دوري كل 10 ثواني
-setInterval(loadProxies, 10000);
 </script>
 </body>
 </html>
